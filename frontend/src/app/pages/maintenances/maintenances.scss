@@ -1,0 +1,222 @@
+.panel-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.panel-description {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.maintenance-form {
+  padding: 20px;
+  margin-bottom: 24px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.maintenance-form h3 {
+  margin: 0 0 20px;
+  font-size: 16px;
+  color: var(--color-primary);
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-group textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+
+.device-name {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.description-cell {
+  min-width: 150px;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+}
+
+.status-tag[data-status="PLANNED"] {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.edit-button {
+  padding: 8px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.edit-button:hover {
+  background: #dbeafe;
+}
+
+.table-summary {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .maintenance-form {
+    padding: 14px;
+  }
+}
+
+// FR-09 va FR-11: Bo sung giao dien bao tri
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.maintenance-table {
+  min-width: 1120px;
+}
+
+.status-tag {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.status-tag[data-status="PLANNED"] {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.status-tag[data-status="ASSIGNED"] {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-tag[data-status="IN_PROGRESS"] {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.status-tag[data-status="COMPLETED"] {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.selected-maintenance {
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-left: 3px solid var(--color-primary);
+  background: #eff6ff;
+  border-radius: 4px;
+
+  strong {
+    color: var(--color-primary);
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.date-cell {
+  white-space: nowrap;
+}
+
+.result-cell {
+  min-width: 180px;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.completed-time {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #15803d;
+}
+
+.muted-text {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.maintenance-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.assign-button {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+
+  &:hover {
+    background: #dbeafe;
+  }
+}
+
+.accept-button {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fde68a;
+
+  &:hover {
+    background: #fef3c7;
+  }
+}
+
+.complete-button {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+
+  &:hover {
+    background: #dcfce7;
+  }
+}
+
+.action-button:disabled,
+.edit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-group input[readonly] {
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: default;
+}

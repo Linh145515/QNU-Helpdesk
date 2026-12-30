@@ -1,0 +1,41 @@
+.request-create {
+  max-width: 900px;
+}
+
+.management-form {
+  margin-bottom: 0;
+}
+
+.form-description {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 24px;
+}
+
+.character-count {
+  text-align: right;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.request-information {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  margin-top: 24px;
+  border-radius: var(--radius-md);
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.request-information i {
+  font-size: 18px;
+}
+
+.view-button {
+  margin-bottom: 16px;
+}

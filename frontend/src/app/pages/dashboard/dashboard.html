@@ -1,0 +1,258 @@
+@if (currentUser; as user) {
+  <div
+    class="dashboard-layout"
+    [class.sidebar-collapsed]="sidebarCollapsed"
+  >
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">QNU</div>
+
+        <div class="brand-info">
+          <strong>QNU Helpdesk</strong>
+          <span>Đại học Quy Nhơn</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-menu" aria-label="Menu chức năng">
+        <p class="menu-heading">CHỨC NĂNG</p>
+
+        <button
+          type="button"
+          class="menu-item"
+          [class.active]="activeMenu === 'overview'"
+          (click)="selectMenu('overview')"
+          title="Tổng quan"
+          aria-label="Tổng quan"
+        >
+          <i class="bi bi-grid" aria-hidden="true"></i>
+          <span>Tổng quan</span>
+        </button>
+
+        @for (item of menuItems; track item.id) {
+          <button
+            type="button"
+            class="menu-item"
+            [class.active]="activeMenu === item.id"
+            (click)="selectMenu(item.id)"
+            [title]="item.label"
+            [attr.aria-label]="item.label"
+          >
+            <i
+              [class]="'bi ' + item.icon"
+              aria-hidden="true"
+            ></i>
+            <span>{{ item.label }}</span>
+          </button>
+        }
+      </nav>
+
+      <div class="sidebar-footer">
+        <i class="bi bi-headset" aria-hidden="true"></i>
+        <span>Hỗ trợ nội bộ</span>
+      </div>
+    </aside>
+
+    <!-- MAIN LAYOUT -->
+    <div class="main-layout">
+
+      <!-- HEADER -->
+      <header class="header">
+        <div class="header-left">
+          <button
+            type="button"
+            class="toggle-button"
+            (click)="toggleSidebar()"
+            [attr.aria-expanded]="!sidebarCollapsed"
+            aria-label="Thu gọn hoặc mở rộng menu"
+          >
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
+
+          <div class="breadcrumb">
+            <span>Trang chủ</span>
+            <i class="bi bi-chevron-right"></i>
+            <strong>
+              {{ activeItem?.label || 'Tổng quan' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="user-info">
+          <div class="avatar">
+            {{ user.username.charAt(0).toUpperCase() }}
+          </div>
+
+          <div class="user-details">
+            <strong>{{ user.fullName }}</strong>
+            <span>{{ roleName }}</span>
+          </div>
+
+          <button
+            type="button"
+            class="logout-button"
+            (click)="logout()"
+            title="Đăng xuất"
+            aria-label="Đăng xuất"
+          >
+            <i
+              class="bi bi-box-arrow-right"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main class="main-content">
+
+        @if (activeMenu === 'overview') {
+
+          <div class="page-heading">
+            <h1>Tổng quan</h1>
+            <p>Không gian làm việc của bạn tại QNU Helpdesk.</p>
+          </div>
+
+          <!-- WELCOME CARD -->
+          <section class="welcome-card">
+            <div class="welcome-info">
+              <h2>Xin chào, {{ user.fullName }}!</h2>
+
+              <p>
+                Chào mừng bạn đến với hệ thống quản lý
+                yêu cầu hỗ trợ và bảo trì thiết bị nội bộ.
+              </p>
+
+              <span class="role-label">
+                <i class="bi bi-person-badge"></i>
+                {{ roleName }}
+              </span>
+            </div>
+
+            <div class="welcome-icon">
+              <i class="bi bi-pc-display"></i>
+            </div>
+          </section>
+
+          <!-- QUICK ACCESS -->
+          <section class="quick-access">
+            <div class="section-heading">
+              <h2>Truy cập nhanh</h2>
+              <p>Lựa chọn chức năng bạn muốn sử dụng.</p>
+            </div>
+
+            <div class="function-grid">
+              @for (item of menuItems; track item.id) {
+                <button
+                  type="button"
+                  class="function-card"
+                  (click)="selectMenu(item.id)"
+                >
+                  <div class="function-icon">
+                    <i [class]="'bi ' + item.icon"></i>
+                  </div>
+
+                  <h3>{{ item.label }}</h3>
+                  <p>{{ item.description }}</p>
+
+                  <span class="function-link">
+                    Truy cập
+                    <i class="bi bi-arrow-right"></i>
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
+
+        } @else {
+
+          <!-- PAGE HEADING -->
+          <div class="page-heading">
+            <h1>{{ activeItem?.label }}</h1>
+            <p>{{ activeItem?.description }}</p>
+          </div>
+
+          <!-- FR-03: QUẢN LÝ NGƯỜI DÙNG -->
+          @if (activeMenu === 'users' && user.role === 'MANAGER') {
+
+            <app-users></app-users>
+            <!-- FR-04: QUẢN LÝ THIẾT BỊ -->
+            } @else if (activeMenu === 'devices' && user.role === 'MANAGER') {
+              <app-devices></app-devices>
+
+            <!-- FR-05: GỬI YÊU CẦU HỖ TRỢ -->
+            } @else if (activeMenu === 'create-request' && user.role === 'USER') {
+
+  <app-create-request
+    (viewRequests)="selectMenu('my-requests')"
+  ></app-create-request>
+
+<!-- FR-06: THEO DÕI YÊU CẦU -->
+} @else if (activeMenu === 'my-requests' && user.role === 'USER') {
+
+  <app-requests></app-requests>
+
+<!-- FR-07: QUẢN LÝ VÀ PHÂN CÔNG YÊU CẦU -->
+} @else if (activeMenu === 'requests' && user.role === 'MANAGER') {
+
+  <app-requests></app-requests>
+
+<!-- FR-08: TIẾP NHẬN VÀ CẬP NHẬT TIẾN ĐỘ -->
+} @else if (activeMenu === 'assigned-requests' && user.role === 'TECHNICIAN') {
+
+  <app-requests></app-requests>
+  
+<!-- FR-09: QUẢN LÝ BẢO TRÌ -->
+} @else if (activeMenu === 'maintenances' && user.role === 'MANAGER') {
+
+  <app-maintenances></app-maintenances>
+
+<!-- FR-11: THỰC HIỆN BẢO TRÌ -->
+} @else if (activeMenu === 'assigned-maintenances' && user.role === 'TECHNICIAN') {
+
+  <app-maintenances></app-maintenances>
+
+<!-- FR-10: THỐNG KÊ, BÁO CÁO -->
+} @else if (activeMenu === 'reports' && user.role === 'MANAGER') {
+
+  <app-statistics></app-statistics>
+
+} @else {
+
+            <section class="feature-panel">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <i class="bi bi-inbox"></i>
+                </div>
+
+                <h3>Chức năng đang được phát triển</h3>
+
+                <p>
+                  Nội dung sẽ được bổ sung trong
+                  giai đoạn triển khai nghiệp vụ.
+                </p>
+
+                <button
+                  type="button"
+                  class="back-button"
+                  (click)="selectMenu('overview')"
+                >
+                  <i class="bi bi-arrow-left"></i>
+                  Về trang tổng quan
+                </button>
+              </div>
+            </section>
+
+          }
+
+        }
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="footer">
+        © 2026 QNU Helpdesk — Trường Đại học Quy Nhơn
+      </footer>
+
+    </div>
+  </div>
+}

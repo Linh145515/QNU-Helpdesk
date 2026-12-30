@@ -1,0 +1,162 @@
+<section class="management-panel">
+  <div class="management-toolbar">
+    <form class="search-box" (ngSubmit)="loadUsers()">
+      <input
+        name="keyword"
+        [(ngModel)]="keyword"
+        placeholder="Tìm tên, tài khoản, đơn vị..."
+      />
+      <button class="btn-secondary" type="submit">
+        <i class="bi bi-search"></i> Tìm kiếm
+      </button>
+    </form>
+
+    <button class="btn-primary" (click)="openCreate()">
+      <i class="bi bi-person-plus"></i> Thêm người dùng
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="notice-error">{{ error() }}</div>
+  }
+
+  @if (success()) {
+    <div class="notice-success">{{ success() }}</div>
+  }
+
+  @if (showForm) {
+    <form class="management-form" (ngSubmit)="save()">
+      <h3>
+        {{ editingId === null
+          ? 'Thêm người dùng'
+          : 'Cập nhật người dùng' }}
+      </h3>
+
+      <div class="form-grid">
+        <label>
+          Tên đăng nhập *
+          <input name="username"
+                 [(ngModel)]="form.username"
+                 [readonly]="editingId !== null"
+                 maxlength="50" required />
+        </label>
+
+        <label>
+          Mật khẩu {{ editingId === null ? '*' : '' }}
+          <input name="password" type="password"
+                 [(ngModel)]="form.password"
+                 [required]="editingId === null"
+                 maxlength="72"
+                 autocomplete="new-password"
+                 [placeholder]="editingId !== null
+                   ? 'Để trống nếu không đổi' : ''" />
+        </label>
+
+        <label>
+          Họ và tên *
+          <input name="fullName"
+                 [(ngModel)]="form.fullName"
+                 maxlength="100" required />
+        </label>
+
+        <label>
+          Email
+          <input name="email" type="email"
+                 [(ngModel)]="form.email"
+                 maxlength="100" email />
+        </label>
+
+        <label>
+          Số điện thoại
+          <input name="phone"
+                 [(ngModel)]="form.phone"
+                 maxlength="15" />
+        </label>
+
+        <label>
+          Đơn vị
+          <input name="department"
+                 [(ngModel)]="form.department"
+                 maxlength="100" />
+        </label>
+
+        <label>
+          Vai trò *
+          <select name="role" [(ngModel)]="form.role">
+            <option value="USER">Người sử dụng thiết bị</option>
+            <option value="TECHNICIAN">Nhân viên kỹ thuật</option>
+            <option value="MANAGER">Người quản lý</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary"
+                [disabled]="saving()" (click)="closeForm()">
+          Hủy
+        </button>
+        <button type="submit" class="btn-primary"
+                [disabled]="saving()">
+          {{ saving() ? 'Đang lưu...' : 'Lưu thông tin' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="table-wrapper">
+    <table class="management-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Tên đăng nhập</th>
+          <th>Họ và tên</th>
+          <th>Email</th>
+          <th>Điện thoại</th>
+          <th>Đơn vị</th>
+          <th>Vai trò</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="8" class="table-empty">Đang tải...</td>
+          </tr>
+        } @else {
+          @for (user of users(); track user.id) {
+            <tr>
+              <td>{{ user.id }}</td>
+              <td>{{ user.username }}</td>
+              <td>{{ user.fullName }}</td>
+              <td>{{ user.email || '—' }}</td>
+              <td>{{ user.phone || '—' }}</td>
+              <td>{{ user.department || '—' }}</td>
+              <td>
+                <span class="role-tag" [attr.data-role]="user.role">
+                  {{ roleNames[user.role] }}
+                </span>
+              </td>
+              <td>
+                <button class="btn-edit"
+                        [disabled]="saving()"
+                        (click)="openEdit(user)">
+                  <i class="bi bi-pencil-square"></i> Sửa
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="table-empty">
+                Không có người dùng phù hợp.
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-footer">
+    Số người dùng: {{ users().length }}
+  </div>
+</section>

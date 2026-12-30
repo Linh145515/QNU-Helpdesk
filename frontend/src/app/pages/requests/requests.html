@@ -1,0 +1,459 @@
+<section class="management-panel">
+
+  <!-- THANH CÔNG CỤ -->
+  <div class="management-toolbar">
+
+    <div class="request-filters">
+      <input
+        type="search"
+        [(ngModel)]="keyword"
+        placeholder="Tìm mã yêu cầu, tiêu đề, thiết bị..."
+        aria-label="Tìm kiếm yêu cầu"
+      />
+
+      <select
+        [(ngModel)]="statusFilter"
+        aria-label="Lọc trạng thái"
+      >
+        <option value="">Tất cả trạng thái</option>
+
+        @for (status of statuses; track status) {
+          <option [value]="status">
+            {{ statusNames[status] }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      (click)="loadRequests()"
+      [disabled]="loading() || saving()"
+    >
+      <i class="bi bi-arrow-clockwise"></i>
+      Làm mới
+    </button>
+
+  </div>
+
+  @if (errorMessage()) {
+    <div class="notice-error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="notice-success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- CHI TIẾT VÀ THAO TÁC -->
+  @if (selectedRequest(); as request) {
+
+    <section class="management-form">
+
+      <div class="detail-heading">
+        <div>
+          <span class="request-code">{{ request.requestCode }}</span>
+
+          <h3>
+            @switch (mode) {
+              @case ('assign') {
+                Phân công xử lý
+              }
+              @case ('update') {
+                Cập nhật tiến độ
+              }
+              @default {
+                Chi tiết yêu cầu
+              }
+            }
+          </h3>
+        </div>
+
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="closePanel()"
+          [disabled]="saving()"
+        >
+          <i class="bi bi-x-lg"></i>
+          Đóng
+        </button>
+      </div>
+
+      <div class="detail-grid">
+
+        <div>
+          <span>Tiêu đề</span>
+          <strong>{{ request.title }}</strong>
+        </div>
+
+        <div>
+          <span>Thiết bị</span>
+          <strong>
+            {{ request.deviceCode }} - {{ request.deviceName }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Người gửi</span>
+          <strong>{{ request.userFullName }}</strong>
+        </div>
+
+        <div>
+          <span>Nhân viên kỹ thuật</span>
+          <strong>
+            {{ request.technicianFullName || 'Chưa phân công' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Ngày gửi</span>
+          <strong>
+            {{ request.createdAt | date:'dd/MM/yyyy HH:mm' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Trạng thái</span>
+          <div>
+            <span
+              class="status-tag"
+              [attr.data-status]="request.status"
+            >
+              {{ statusNames[request.status] }}
+            </span>
+          </div>
+        </div>
+
+        <div class="full-width">
+          <span>Mô tả sự cố</span>
+          <p class="request-description">
+            {{ request.description }}
+          </p>
+        </div>
+
+      </div>
+
+      <!-- FR-07: PHÂN CÔNG -->
+      @if (mode === 'assign') {
+
+        <form
+          class="action-form"
+          #assignForm="ngForm"
+          (ngSubmit)="assign()"
+        >
+          <div class="form-grid">
+            <label class="full-width">
+              Chọn nhân viên kỹ thuật *
+
+              <select
+                name="technicianId"
+                [(ngModel)]="technicianId"
+                [disabled]="loadingTechnicians() || saving()"
+                required
+              >
+                <option [ngValue]="null">
+                  {{ loadingTechnicians()
+                    ? 'Đang tải...'
+                    : '-- Chọn nhân viên kỹ thuật --' }}
+                </option>
+
+                @for (technician of technicians(); track technician.id) {
+                  <option [ngValue]="technician.id">
+                    {{ technician.fullName }}
+                    ({{ technician.username }})
+                  </option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="closePanel()"
+              [disabled]="saving()"
+            >
+              Hủy
+            </button>
+
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="saving() || loadingTechnicians() || assignForm.invalid"
+            >
+              <i class="bi bi-person-check"></i>
+              {{ saving() ? 'Đang lưu...' : 'Xác nhận phân công' }}
+            </button>
+          </div>
+        </form>
+
+      }
+
+      <!-- FR-08: CẬP NHẬT TIẾN ĐỘ -->
+      @if (mode === 'update') {
+
+        <form
+          class="action-form"
+          #updateForm="ngForm"
+          (ngSubmit)="updateStatus()"
+        >
+          <div class="form-grid">
+
+            <label class="full-width">
+              Trạng thái xử lý *
+
+              <select
+                name="newStatus"
+                [(ngModel)]="newStatus"
+                [disabled]="saving()"
+                required
+              >
+                <option value="IN_PROGRESS">
+                  Đang xử lý
+                </option>
+
+                @if (request.status === 'IN_PROGRESS') {
+                  <option value="COMPLETED">
+                    Hoàn thành
+                  </option>
+                }
+              </select>
+            </label>
+
+            <label class="full-width">
+              Nội dung xử lý *
+
+              <textarea
+                name="note"
+                [(ngModel)]="note"
+                rows="4"
+                maxlength="5000"
+                placeholder="Nhập tiến độ, nguyên nhân hoặc kết quả xử lý..."
+                [disabled]="saving()"
+                required
+              ></textarea>
+            </label>
+
+          </div>
+
+          <div class="form-actions">
+
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="closePanel()"
+              [disabled]="saving()"
+            >
+              Hủy
+            </button>
+
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="saving() || updateForm.invalid"
+            >
+              <i class="bi bi-check-circle"></i>
+              {{ saving() ? 'Đang lưu...' : 'Lưu tiến độ' }}
+            </button>
+
+          </div>
+        </form>
+
+      }
+
+      <!-- LỊCH SỬ XỬ LÝ -->
+      @if (mode === 'detail') {
+
+        <div class="history-section">
+          <h3>
+            <i class="bi bi-clock-history"></i>
+            Lịch sử xử lý
+          </h3>
+
+          @if (loadingLogs()) {
+            <p class="muted">Đang tải lịch sử...</p>
+          } @else if (logError()) {
+            <div class="notice-error">{{ logError() }}</div>
+          } @else {
+
+            <div class="history-list">
+
+              @for (log of logs(); track log.id) {
+
+                <div class="history-item">
+                  <div class="history-dot"></div>
+
+                  <div class="history-content">
+
+                    <div class="history-header">
+                      <span
+                        class="status-tag"
+                        [attr.data-status]="log.status"
+                      >
+                        {{ statusNames[log.status] }}
+                      </span>
+
+                      <span class="muted">
+                        {{ log.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}
+                      </span>
+                    </div>
+
+                    <strong>{{ log.updatedByName }}</strong>
+
+                    <p>{{ log.note || 'Không có ghi chú' }}</p>
+
+                  </div>
+                </div>
+
+              } @empty {
+                <p class="muted">Chưa có lịch sử xử lý.</p>
+              }
+
+            </div>
+
+          }
+        </div>
+
+      }
+
+    </section>
+  }
+
+  <!-- DANH SÁCH YÊU CẦU -->
+  <div class="table-wrapper">
+
+    <table class="management-table request-table">
+
+      <thead>
+        <tr>
+          <th>Mã yêu cầu</th>
+          <th>Tiêu đề / Thiết bị</th>
+          <th>Người gửi</th>
+          <th>Kỹ thuật viên</th>
+          <th>Ngày gửi</th>
+          <th>Trạng thái</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        @if (loading()) {
+
+          <tr>
+            <td colspan="7" class="table-empty">
+              Đang tải danh sách yêu cầu...
+            </td>
+          </tr>
+
+        } @else {
+
+          @for (request of filteredRequests; track request.id) {
+
+            <tr>
+
+              <td class="request-code">
+                {{ request.requestCode }}
+              </td>
+
+              <td>
+                <strong>{{ request.title }}</strong>
+
+                <span class="device-label">
+                  {{ request.deviceCode }} - {{ request.deviceName }}
+                </span>
+              </td>
+
+              <td>{{ request.userFullName }}</td>
+
+              <td>
+                {{ request.technicianFullName || 'Chưa phân công' }}
+              </td>
+
+              <td>
+                {{ request.createdAt | date:'dd/MM/yyyy HH:mm' }}
+              </td>
+
+              <td>
+                <span
+                  class="status-tag"
+                  [attr.data-status]="request.status"
+                >
+                  {{ statusNames[request.status] }}
+                </span>
+              </td>
+
+              <td>
+                <div class="table-actions">
+
+                  <button
+                    type="button"
+                    class="btn-edit"
+                    (click)="openDetail(request)"
+                    [disabled]="saving()"
+                  >
+                    <i class="bi bi-eye"></i>
+                    Chi tiết
+                  </button>
+
+                  @if (canAssign(request)) {
+                    <button
+                      type="button"
+                      class="btn-edit"
+                      (click)="openAssign(request)"
+                      [disabled]="saving()"
+                    >
+                      <i class="bi bi-person-plus"></i>
+                      Phân công
+                    </button>
+                  }
+
+                  @if (canUpdate(request)) {
+                    <button
+                      type="button"
+                      class="btn-edit"
+                      (click)="openUpdate(request)"
+                      [disabled]="saving()"
+                    >
+                      <i class="bi bi-pencil-square"></i>
+
+                      {{ request.status === 'ASSIGNED'
+                        ? 'Tiếp nhận'
+                        : 'Cập nhật' }}
+                    </button>
+                  }
+
+                </div>
+              </td>
+
+            </tr>
+
+          } @empty {
+
+            <tr>
+              <td colspan="7" class="table-empty">
+                Không có yêu cầu phù hợp.
+              </td>
+            </tr>
+
+          }
+
+        }
+
+      </tbody>
+    </table>
+
+  </div>
+
+  <div class="table-footer">
+    Hiển thị {{ filteredRequests.length }}/{{ requests().length }}
+    yêu cầu
+  </div>
+
+</section>

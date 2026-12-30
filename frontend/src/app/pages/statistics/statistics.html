@@ -1,0 +1,190 @@
+<div class="statistics-page">
+  <div class="management-panel">
+    <div class="management-toolbar">
+      <div>
+        <h2 class="panel-title">Tổng quan hoạt động</h2>
+        <p class="panel-description">
+          Thống kê yêu cầu hỗ trợ và tình trạng thiết bị.
+        </p>
+      </div>
+
+      <button
+        class="btn-primary"
+        [disabled]="loading()"
+        (click)="loadStatistics()"
+      >
+        <i class="bi bi-arrow-clockwise"></i>
+        Làm mới
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="notice-error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state">
+        Đang tải dữ liệu thống kê...
+      </div>
+    } @else if (statistics(); as data) {
+      <div class="summary-grid">
+
+        <div class="summary-card">
+          <div class="summary-icon blue">
+            <i class="bi bi-ticket-perforated"></i>
+          </div>
+          <div>
+            <div class="summary-label">Tổng yêu cầu</div>
+            <div class="summary-value">
+              {{ data.totalRequests }}
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-icon green">
+            <i class="bi bi-check-circle"></i>
+          </div>
+          <div>
+            <div class="summary-label">Đã hoàn thành</div>
+            <div class="summary-value">
+              {{ data.completedRequests }}
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-icon purple">
+            <i class="bi bi-pc-display"></i>
+          </div>
+          <div>
+            <div class="summary-label">Tổng thiết bị</div>
+            <div class="summary-value">
+              {{ data.totalDevices }}
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-icon orange">
+            <i class="bi bi-tools"></i>
+          </div>
+          <div>
+            <div class="summary-label">Thiết bị bảo trì</div>
+            <div class="summary-value">
+              {{ data.maintenanceDevices }}
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="report-grid">
+
+        <section class="report-panel">
+          <h3>
+            <i class="bi bi-clipboard-data"></i>
+            Trạng thái yêu cầu hỗ trợ
+          </h3>
+
+          @for (item of [
+            {
+              label: 'Chờ xử lý',
+              value: data.pendingRequests,
+              color: 'orange'
+            },
+            {
+              label: 'Đã phân công',
+              value: data.assignedRequests,
+              color: 'purple'
+            },
+            {
+              label: 'Đang xử lý',
+              value: data.inProgressRequests,
+              color: 'blue'
+            },
+            {
+              label: 'Hoàn thành',
+              value: data.completedRequests,
+              color: 'green'
+            }
+          ]; track item.label) {
+            <div class="report-item">
+              <div class="report-item-header">
+                <span>{{ item.label }}</span>
+                <strong>
+                  {{ item.value }}
+                  ({{ percentage(item.value, data.totalRequests) }}%)
+                </strong>
+              </div>
+
+              <div class="progress-track">
+                <div
+                  class="progress-fill"
+                  [class]="item.color"
+                  [style.width.%]="percentage(
+                    item.value, data.totalRequests
+                  )"
+                ></div>
+              </div>
+            </div>
+          }
+
+          <div class="report-footer">
+            Tổng số yêu cầu: {{ data.totalRequests }}
+          </div>
+        </section>
+
+        <section class="report-panel">
+          <h3>
+            <i class="bi bi-pc-display"></i>
+            Tình trạng thiết bị
+          </h3>
+
+          @for (item of [
+            {
+              label: 'Đang hoạt động',
+              value: data.activeDevices,
+              color: 'green'
+            },
+            {
+              label: 'Hư hỏng',
+              value: data.brokenDevices,
+              color: 'red'
+            },
+            {
+              label: 'Đang bảo trì',
+              value: data.maintenanceDevices,
+              color: 'orange'
+            }
+          ]; track item.label) {
+            <div class="report-item">
+              <div class="report-item-header">
+                <span>{{ item.label }}</span>
+                <strong>
+                  {{ item.value }}
+                  ({{ percentage(item.value, data.totalDevices) }}%)
+                </strong>
+              </div>
+
+              <div class="progress-track">
+                <div
+                  class="progress-fill"
+                  [class]="item.color"
+                  [style.width.%]="percentage(
+                    item.value, data.totalDevices
+                  )"
+                ></div>
+              </div>
+            </div>
+          }
+
+          <div class="report-footer">
+            Tổng số thiết bị: {{ data.totalDevices }}
+          </div>
+        </section>
+
+      </div>
+    }
+  </div>
+</div>

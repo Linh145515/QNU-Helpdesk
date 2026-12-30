@@ -1,0 +1,386 @@
+
+<div class="management-panel">
+  <div class="management-toolbar">
+    <div>
+      <h2 class="panel-title">
+        {{ isManager
+          ? 'Danh sách kế hoạch bảo trì'
+          : 'Danh sách bảo trì được giao' }}
+      </h2>
+
+      <p class="panel-description">
+        {{ isManager
+          ? 'Lập kế hoạch, phân công và theo dõi tiến độ bảo trì.'
+          : 'Tiếp nhận công việc và cập nhật kết quả bảo trì.' }}
+      </p>
+    </div>
+
+    @if (isManager) {
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="saving() || loading()"
+        (click)="openCreate()"
+      >
+        <i class="bi bi-plus-circle"></i>
+        Thêm kế hoạch
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="notice-error">{{ error() }}</div>
+  }
+
+  @if (success()) {
+    <div class="notice-success">{{ success() }}</div>
+  }
+
+  <!-- FORM TAO VA CHINH SUA KE HOACH -->
+  @if (isManager && showForm) {
+    <div class="maintenance-form">
+      <h3>
+        {{ editingId === null
+          ? 'Thêm kế hoạch bảo trì'
+          : 'Cập nhật kế hoạch bảo trì' }}
+      </h3>
+
+      <form (ngSubmit)="save()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Thiết bị *</label>
+
+            <select
+              [(ngModel)]="form.deviceId"
+              name="deviceId"
+              required
+            >
+              <option [ngValue]="null">
+                -- Chọn thiết bị --
+              </option>
+
+              @for (device of devices(); track device.id) {
+                <option [ngValue]="device.id">
+                  {{ device.deviceCode }} - {{ device.deviceName }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Tiêu đề *</label>
+            <input
+              type="text"
+              name="title"
+              maxlength="200"
+              [(ngModel)]="form.title"
+              placeholder="Nhập tiêu đề bảo trì"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Ngày bảo trì *</label>
+            <input
+              type="date"
+              name="maintenanceDate"
+              [(ngModel)]="form.maintenanceDate"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Trạng thái</label>
+            <input
+              type="text"
+              value="Chưa phân công"
+              readonly
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Nội dung bảo trì</label>
+            <textarea
+              name="description"
+              rows="4"
+              maxlength="5000"
+              [(ngModel)]="form.description"
+              placeholder="Nhập nội dung bảo trì..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="saving()"
+            (click)="closePanels()"
+          >
+            Hủy
+          </button>
+
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Đang lưu...' : 'Lưu kế hoạch' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- FORM PHAN CONG KY THUAT VIEN -->
+  @if (isManager && assigningItem; as item) {
+    <div class="maintenance-form">
+      <h3>
+        <i class="bi bi-person-check"></i>
+        Phân công kỹ thuật viên
+      </h3>
+
+      <div class="selected-maintenance">
+        <strong>{{ item.title }}</strong>
+        <p>{{ item.deviceCode }} - {{ item.deviceName }}</p>
+      </div>
+
+      <form (ngSubmit)="assign()">
+        <div class="form-group">
+          <label>Kỹ thuật viên *</label>
+
+          <select
+            name="technicianId"
+            [(ngModel)]="selectedTechnicianId"
+            required
+          >
+            <option [ngValue]="null">
+              -- Chọn kỹ thuật viên --
+            </option>
+
+            @for (technician of technicians(); track technician.id) {
+              <option [ngValue]="technician.id">
+                {{ technician.fullName }} ({{ technician.username }})
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="saving()"
+            (click)="closePanels()"
+          >
+            Hủy
+          </button>
+
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Đang xử lý...' : 'Xác nhận phân công' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- FORM CAP NHAT KET QUA BAO TRI -->
+  @if (isTechnician && completingItem; as item) {
+    <div class="maintenance-form">
+      <h3>
+        <i class="bi bi-clipboard-check"></i>
+        Cập nhật kết quả bảo trì
+      </h3>
+
+      <div class="selected-maintenance">
+        <strong>{{ item.title }}</strong>
+        <p>{{ item.deviceCode }} - {{ item.deviceName }}</p>
+      </div>
+
+      <form (ngSubmit)="complete()">
+        <div class="form-group">
+          <label>Kết quả bảo trì *</label>
+
+          <textarea
+            name="resultNote"
+            rows="5"
+            maxlength="5000"
+            [(ngModel)]="resultNote"
+            placeholder="Nhập nội dung đã thực hiện, kết quả kiểm tra và tình trạng thiết bị..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="saving()"
+            (click)="closePanels()"
+          >
+            Hủy
+          </button>
+
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Đang lưu...' : 'Xác nhận hoàn thành' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- DANH SACH BAO TRI -->
+  <div class="table-wrapper">
+    <table class="management-table maintenance-table">
+      <thead>
+        <tr>
+          <th>STT</th>
+          <th>Thiết bị</th>
+          <th>Tiêu đề</th>
+          <th>Ngày bảo trì</th>
+          <th>Nội dung</th>
+          <th>Kỹ thuật viên</th>
+          <th>Trạng thái</th>
+          <th>Kết quả bảo trì</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="9" class="table-empty">
+              Đang tải dữ liệu...
+            </td>
+          </tr>
+        } @else {
+          @for (item of maintenances(); track item.id; let i = $index) {
+            <tr>
+              <td>{{ i + 1 }}</td>
+
+              <td>
+                <strong>{{ item.deviceCode }}</strong>
+                <div class="device-name">
+                  {{ item.deviceName }}
+                </div>
+              </td>
+
+              <td>{{ item.title }}</td>
+
+              <td class="date-cell">
+                {{ item.maintenanceDate | date:'dd/MM/yyyy' }}
+              </td>
+
+              <td class="description-cell">
+                {{ item.description || '—' }}
+              </td>
+
+              <td>
+                {{ item.technicianFullName || 'Chưa phân công' }}
+              </td>
+
+              <td>
+                <span
+                  class="status-tag"
+                  [attr.data-status]="item.status"
+                >
+                  {{ statusNames[item.status] }}
+                </span>
+              </td>
+
+              <td class="result-cell">
+                @if (item.resultNote) {
+                  <div>{{ item.resultNote }}</div>
+                } @else {
+                  <span class="muted-text">
+                    Chưa có kết quả
+                  </span>
+                }
+
+                @if (item.completedAt) {
+                  <div class="completed-time">
+                    <i class="bi bi-clock"></i>
+                    {{ item.completedAt | date:'HH:mm dd/MM/yyyy' }}
+                  </div>
+                }
+              </td>
+
+              <td>
+                <div class="maintenance-actions">
+                  @if (isManager && item.status === 'PLANNED') {
+                    <button
+                      type="button"
+                      class="edit-button"
+                      title="Chỉnh sửa kế hoạch"
+                      [disabled]="saving()"
+                      (click)="openEdit(item)"
+                    >
+                      <i class="bi bi-pencil-square"></i>
+                      Sửa
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button assign-button"
+                      [disabled]="saving()"
+                      (click)="openAssign(item)"
+                    >
+                      <i class="bi bi-person-plus"></i>
+                      Phân công
+                    </button>
+                  } @else if (
+                    isTechnician && item.status === 'ASSIGNED'
+                  ) {
+                    <button
+                      type="button"
+                      class="action-button accept-button"
+                      [disabled]="saving()"
+                      (click)="accept(item)"
+                    >
+                      <i class="bi bi-play-circle"></i>
+                      Tiếp nhận
+                    </button>
+                  } @else if (
+                    isTechnician && item.status === 'IN_PROGRESS'
+                  ) {
+                    <button
+                      type="button"
+                      class="action-button complete-button"
+                      [disabled]="saving()"
+                      (click)="openComplete(item)"
+                    >
+                      <i class="bi bi-check-circle"></i>
+                      Hoàn thành
+                    </button>
+                  } @else {
+                    <span class="muted-text">—</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="table-empty">
+                {{ isManager
+                  ? 'Chưa có kế hoạch bảo trì nào.'
+                  : 'Bạn chưa được giao công việc bảo trì nào.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-summary">
+    Tổng số: {{ maintenances().length }} kế hoạch bảo trì
+  </div>
+</div>

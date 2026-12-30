@@ -1,0 +1,126 @@
+<section class="management-panel request-create">
+
+  @if (errorMessage()) {
+    <div class="notice-error" role="alert">
+      <i class="bi bi-exclamation-circle"></i>
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="notice-success" role="status">
+      <i class="bi bi-check-circle"></i>
+      {{ successMessage() }}
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary view-button"
+      (click)="viewRequests.emit()"
+    >
+      <i class="bi bi-clipboard-check"></i>
+      Xem yêu cầu của tôi
+    </button>
+  }
+
+  <form
+    class="management-form"
+    #requestForm="ngForm"
+    (ngSubmit)="submit()"
+  >
+    <h3>Thông tin yêu cầu hỗ trợ</h3>
+
+    <p class="form-description">
+      Vui lòng cung cấp thông tin thiết bị và mô tả sự cố
+      để nhân viên kỹ thuật có thể hỗ trợ bạn.
+    </p>
+
+    <div class="form-grid">
+
+      <label class="full-width">
+        Thiết bị *
+
+        <select
+          name="deviceId"
+          [(ngModel)]="deviceId"
+          [disabled]="loading() || saving()"
+          required
+        >
+          <option [ngValue]="null">
+            {{ loading() ? 'Đang tải thiết bị...' : '-- Chọn thiết bị --' }}
+          </option>
+
+          @for (device of devices(); track device.id) {
+            <option [ngValue]="device.id">
+              {{ device.deviceCode }} - {{ device.deviceName }}
+              ({{ device.location || 'Chưa có vị trí' }})
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="full-width">
+        Tiêu đề yêu cầu *
+
+        <input
+          type="text"
+          name="title"
+          [(ngModel)]="title"
+          maxlength="200"
+          placeholder="Ví dụ: Máy tính không khởi động được"
+          [disabled]="saving()"
+          required
+        />
+      </label>
+
+      <label class="full-width">
+        Mô tả sự cố *
+
+        <textarea
+          name="description"
+          [(ngModel)]="description"
+          rows="6"
+          maxlength="5000"
+          placeholder="Mô tả chi tiết tình trạng thiết bị..."
+          [disabled]="saving()"
+          required
+        ></textarea>
+
+        <span class="character-count">
+          {{ description.length }}/5000 ký tự
+        </span>
+      </label>
+
+    </div>
+
+    <div class="request-information">
+      <i class="bi bi-info-circle"></i>
+      <span>
+        Yêu cầu sau khi gửi sẽ ở trạng thái Chờ xử lý.
+        Người quản lý sẽ tiếp nhận và phân công nhân viên kỹ thuật.
+      </span>
+    </div>
+
+    <div class="form-actions">
+
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="resetForm()"
+        [disabled]="saving()"
+      >
+        Làm mới
+      </button>
+
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="saving() || loading() || requestForm.invalid"
+      >
+        <i class="bi bi-send"></i>
+        {{ saving() ? 'Đang gửi...' : 'Gửi yêu cầu' }}
+      </button>
+
+    </div>
+  </form>
+</section>

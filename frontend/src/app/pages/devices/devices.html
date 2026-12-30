@@ -1,0 +1,397 @@
+<section class="management-panel">
+  <div class="management-toolbar">
+    <form class="search-box" (ngSubmit)="loadDevices()">
+      <input name="keyword" [(ngModel)]="keyword" placeholder="Tìm mã, tên, vị trí thiết bị..." />
+      <button class="btn-secondary" type="submit">
+        <i class="bi bi-search"></i> Tìm kiếm
+      </button>
+    </form>
+
+    <button class="btn-primary" (click)="openCreate()">
+      <i class="bi bi-plus-circle"></i> Thêm thiết bị
+    </button>
+  </div>
+
+  @if (error()) {
+  <div class="notice-error">{{ error() }}</div>
+  }
+
+  @if (success()) {
+  <div class="notice-success">{{ success() }}</div>
+  }
+
+  @if (showForm) {
+  <form class="management-form" (ngSubmit)="save()">
+    <h3>
+      {{ editingId === null
+      ? 'Thêm thiết bị'
+      : 'Cập nhật thiết bị' }}
+    </h3>
+
+    <div class="form-grid">
+      <label>
+        Mã thiết bị *
+        <input name="deviceCode" [(ngModel)]="form.deviceCode" maxlength="30" required />
+      </label>
+
+      <label>
+        Tên thiết bị *
+        <input name="deviceName" [(ngModel)]="form.deviceName" maxlength="150" required />
+      </label>
+
+      <label>
+        Loại thiết bị
+        <input name="category" [(ngModel)]="form.category" maxlength="50" />
+      </label>
+
+      <label>
+        Vị trí
+        <input name="location" [(ngModel)]="form.location" maxlength="100" />
+      </label>
+
+      <label>
+        Trạng thái *
+        <select name="status" [(ngModel)]="form.status">
+          <option value="ACTIVE">Hoạt động</option>
+          <option value="BROKEN">Hỏng</option>
+          <option value="MAINTENANCE">Đang bảo trì</option>
+        </select>
+      </label>
+
+      <label class="full-width">
+        Mô tả
+        <textarea name="description" [(ngModel)]="form.description" maxlength="5000" rows="3"></textarea>
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn-secondary" [disabled]="saving()" (click)="closeForm()">
+        Hủy
+      </button>
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Đang lưu...' : 'Lưu thông tin' }}
+      </button>
+    </div>
+  </form>
+  }
+
+  <div class="table-wrapper">
+    <table class="management-table">
+      <thead>
+        <tr>
+          <th>Mã thiết bị</th>
+          <th>Tên thiết bị</th>
+          <th>Loại thiết bị</th>
+          <th>Vị trí</th>
+          <th>Trạng thái</th>
+          <th>Mô tả</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @if (loading()) {
+        <tr>
+          <td colspan="7" class="table-empty">Đang tải...</td>
+        </tr>
+        } @else {
+        @for (device of devices(); track device.id) {
+        <tr>
+          <td>{{ device.deviceCode }}</td>
+          <td>{{ device.deviceName }}</td>
+          <td>{{ device.category || '—' }}</td>
+          <td>{{ device.location || '—' }}</td>
+          <td>
+            <span class="status-tag" [attr.data-status]="device.status">
+              {{ statusNames[device.status] }}
+            </span>
+          </td>
+          <td>{{ device.description || '—' }}</td>
+
+          <td>
+            <div class="device-actions">
+              <button type="button" class="btn-edit" [disabled]="saving()" (click)="openEdit(device)">
+                <i class="bi bi-pencil-square"></i> Sửa
+              </button>
+
+              <button type="button" class="btn-history" [disabled]="saving()" (click)="openHistory(device)">
+                <i class="bi bi-clock-history"></i> Lịch sử
+              </button>
+            </div>
+          </td>
+
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="7" class="table-empty">
+            Không có thiết bị phù hợp.
+          </td>
+        </tr>
+        }
+        }
+      </tbody>
+    </table>
+  </div>
+
+
+  <div class="table-footer">
+    Số thiết bị: {{ devices().length }}
+  </div>
+
+  <!-- FR-13: TRA CUU LICH SU THIET BI -->
+  @if (showHistory) {
+  <div class="history-panel">
+    <div class="history-header">
+      <div>
+        <h2>
+          <i class="bi bi-clock-history"></i>
+          Lịch sử thiết bị
+        </h2>
+        <p>
+          Tra cứu yêu cầu hỗ trợ và quá trình bảo trì thiết bị.
+        </p>
+      </div>
+
+      <button type="button" class="btn-secondary" (click)="closeHistory()">
+        <i class="bi bi-x-lg"></i> Đóng
+      </button>
+    </div>
+
+    @if (historyLoading()) {
+    <div class="history-empty">
+      Đang tải lịch sử thiết bị...
+    </div>
+    } @else if (historyError()) {
+    <div class="notice-error">
+      {{ historyError() }}
+    </div>
+    } @else if (history(); as data) {
+
+    <!-- THONG TIN THIET BI -->
+    <div class="history-device-info">
+      <h3>
+        <i class="bi bi-pc-display"></i>
+        {{ data.device.deviceCode }} -
+        {{ data.device.deviceName }}
+      </h3>
+
+      <div class="history-info-grid">
+        <div>
+          <span>Loại thiết bị</span>
+          <strong>{{ data.device.category || '—' }}</strong>
+        </div>
+
+        <div>
+          <span>Vị trí</span>
+          <strong>{{ data.device.location || '—' }}</strong>
+        </div>
+
+        <div>
+          <span>Trạng thái hiện tại</span>
+          <strong>
+            {{ statusNames[data.device.status] }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Ngày tạo</span>
+          <strong>
+            {{ data.device.createdAt | date:'dd/MM/yyyy' }}
+          </strong>
+        </div>
+      </div>
+
+      <p class="history-description">
+        <strong>Mô tả:</strong>
+        {{ data.device.description || 'Không có mô tả' }}
+      </p>
+    </div>
+
+    <!-- TONG QUAN LICH SU -->
+    <div class="history-summary">
+      <div class="history-stat">
+        <i class="bi bi-ticket-perforated"></i>
+        <div>
+          <strong>{{ data.requests.length }}</strong>
+          <span>Yêu cầu hỗ trợ</span>
+        </div>
+      </div>
+
+      <div class="history-stat">
+        <i class="bi bi-calendar-check"></i>
+        <div>
+          <strong>{{ data.maintenances.length }}</strong>
+          <span>Kế hoạch bảo trì</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LICH SU YEU CAU HO TRO -->
+    <div class="history-section">
+      <h3>
+        <i class="bi bi-ticket-perforated"></i>
+        Lịch sử yêu cầu hỗ trợ
+      </h3>
+
+      @for (entry of data.requests; track entry.request.id) {
+      <div class="history-card">
+        <div class="history-card-header">
+          <div>
+            <span class="history-code">
+              {{ entry.request.requestCode }}
+            </span>
+            <h4>{{ entry.request.title }}</h4>
+          </div>
+
+          <span class="history-status" [attr.data-status]="entry.request.status">
+            {{ requestStatusNames[entry.request.status] }}
+          </span>
+        </div>
+
+        <div class="history-info-grid">
+          <div>
+            <span>Người gửi</span>
+            <strong>{{ entry.request.userFullName }}</strong>
+          </div>
+
+          <div>
+            <span>Kỹ thuật viên</span>
+            <strong>
+              {{ entry.request.technicianFullName
+              || 'Chưa phân công' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Ngày gửi</span>
+            <strong>
+              {{ entry.request.createdAt
+              | date:'HH:mm dd/MM/yyyy' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Cập nhật gần nhất</span>
+            <strong>
+              {{ entry.request.updatedAt
+              | date:'HH:mm dd/MM/yyyy' }}
+            </strong>
+          </div>
+        </div>
+
+        <p class="history-description">
+          <strong>Nội dung yêu cầu:</strong>
+          {{ entry.request.description || '—' }}
+        </p>
+
+        <details class="history-details">
+          <summary>
+            Nhật ký xử lý ({{ entry.logs.length }})
+          </summary>
+
+          <div class="history-timeline">
+            @for (log of entry.logs; track log.id) {
+            <div class="timeline-item">
+              <div class="timeline-header">
+                <strong>
+                  {{ requestStatusNames[log.status] }}
+                </strong>
+                <span>
+                  {{ log.createdAt
+                  | date:'HH:mm dd/MM/yyyy' }}
+                </span>
+              </div>
+
+              <div class="timeline-user">
+                Người cập nhật: {{ log.updatedByName }}
+              </div>
+
+              <p>{{ log.note || 'Không có ghi chú' }}</p>
+            </div>
+            } @empty {
+            <p class="history-empty">
+              Chưa có nhật ký xử lý.
+            </p>
+            }
+          </div>
+        </details>
+      </div>
+      } @empty {
+      <div class="history-empty">
+        Thiết bị chưa có yêu cầu hỗ trợ nào.
+      </div>
+      }
+    </div>
+
+    <!-- LICH SU BAO TRI -->
+    <div class="history-section">
+      <h3>
+        <i class="bi bi-calendar-check"></i>
+        Lịch sử bảo trì
+      </h3>
+
+      @for (item of data.maintenances; track item.id) {
+      <div class="history-card">
+        <div class="history-card-header">
+          <h4>{{ item.title }}</h4>
+
+          <span class="history-status" [attr.data-status]="item.status">
+            {{ maintenanceStatusNames[item.status] }}
+          </span>
+        </div>
+
+        <div class="history-info-grid">
+          <div>
+            <span>Ngày bảo trì</span>
+            <strong>
+              {{ item.maintenanceDate | date:'dd/MM/yyyy' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Kỹ thuật viên</span>
+            <strong>
+              {{ item.technicianFullName || 'Chưa phân công' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Ngày lập kế hoạch</span>
+            <strong>
+              {{ item.createdAt | date:'HH:mm dd/MM/yyyy' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Thời gian hoàn thành</span>
+            <strong>
+              @if (item.completedAt) {
+              {{ item.completedAt
+              | date:'HH:mm dd/MM/yyyy' }}
+              } @else {
+              Chưa hoàn thành
+              }
+            </strong>
+          </div>
+        </div>
+
+        <p class="history-description">
+          <strong>Nội dung bảo trì:</strong>
+          {{ item.description || '—' }}
+        </p>
+
+        <div class="history-result">
+          <strong>Kết quả bảo trì</strong>
+          <p>{{ item.resultNote || 'Chưa có kết quả' }}</p>
+        </div>
+      </div>
+      } @empty {
+      <div class="history-empty">
+        Thiết bị chưa có kế hoạch bảo trì nào.
+      </div>
+      }
+    </div>
+    }
+  </div>
+  }
+</section>
