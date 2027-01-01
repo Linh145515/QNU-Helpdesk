@@ -79,6 +79,7 @@ Backend được tổ chức theo kiến trúc phân lớp:
 
 ## 5. Cấu trúc thư mục
 
+```text
 QNU-Helpdesk/
 ├── backend/
 │   ├── .mvn/
@@ -113,6 +114,7 @@ QNU-Helpdesk/
 │   └── proxy.conf.json
 ├── .gitignore
 └── README.md
+```
 
 ## 6. Hướng dẫn cài đặt
 
